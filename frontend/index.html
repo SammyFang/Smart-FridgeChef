@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Instantly turn your messy fridge ingredients into a delicious, practical recipe with an AI-generated photo using Google Gemini and Imagen 3.">
+  <title>Fridge Chef — Turn Your Messy Fridge Into A Culinary Masterpiece</title>
+  
+  <!-- Fonts: Outfit (modern sans) and Playfair Display (editorial serif) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+  
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-grandma">
+  <!-- Dynamic Bokeh Background -->
+  <div class="bokeh-background">
+    <div class="bokeh-bubble bubble-1"></div>
+    <div class="bokeh-bubble bubble-2"></div>
+    <div class="bokeh-bubble bubble-3"></div>
+  </div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-area">
+        <span class="logo-emoji">🍳</span>
+        <h1 id="app-title">Fridge Chef</h1>
+      </div>
+      <p class="tagline">Your messy fridge ingredients, transformed into one perfect meal.</p>
+      
+      <!-- API Status Notification Banner -->
+      <div id="api-status-banner" class="status-banner status-checking">
+        <span class="status-indicator"></span>
+        <span id="status-text">Checking server connection...</span>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- STEP 1: Ingredient Input & Extraction -->
+      <section id="step-extract" class="setup-section active">
+        <div class="section-card">
+          <h2>1. What's in your fridge?</h2>
+          <p class="card-subtitle">Type your ingredients or upload a photo of your fridge drawer, and we'll analyze it.</p>
+          
+          <div class="input-tabs">
+            <button id="tab-text" class="tab-btn active">✍️ Type Ingredients</button>
+            <button id="tab-image" class="tab-btn">📷 Take/Upload Photo</button>
+            <button id="tab-voice" class="tab-btn">🎙️ Speak Ingredients</button>
+          </div>
+
+          <!-- Text Input Panel -->
+          <div id="panel-text" class="tab-panel active">
+            <textarea 
+              id="ingredients-text" 
+              placeholder="e.g., eggs, half an onion, spinach, leftover rice, a block of cheddar, some limp celery..."
+              rows="4"
+            ></textarea>
+            <div class="textarea-actions">
+              <button id="btn-clear-text" class="btn-secondary">Clear</button>
+              <button id="btn-example-text" class="btn-secondary">Load Example</button>
+            </div>
+          </div>
+
+          <!-- Image Input Panel -->
+          <div id="panel-image" class="tab-panel">
+            <div class="upload-zone" id="drop-zone">
+              <input type="file" id="file-input" accept="image/*" class="file-hidden">
+              <div class="upload-prompt">
+                <span class="upload-icon">📸</span>
+                <p class="upload-main-text">Drag & drop your fridge photo here, or <strong>browse files</strong></p>
+                <p class="upload-sub-text">Supports JPG, PNG, WEBP (Max 10MB)</p>
+              </div>
+              <div class="preview-zone" id="image-preview-container">
+                <img id="image-preview" src="" alt="Fridge contents preview">
+                <button id="btn-remove-image" class="btn-remove-preview" title="Remove photo">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Voice Input Panel -->
+          <div id="panel-voice" class="tab-panel">
+            <div class="voice-input-container">
+              <button id="btn-record-voice" class="mic-button" title="Start speaking">
+                <span class="mic-icon">🎙️</span>
+              </button>
+              <p id="voice-status-text" class="voice-status">Tap the microphone to speak ingredients</p>
+              <div id="voice-transcript-container" class="voice-transcript-box" style="display: none;">
+                <p id="voice-transcript-text" class="voice-transcript-content"></p>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-analyze" class="btn-primary">
+            <span class="btn-icon">🔍</span> Analyze Ingredients
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 2: Confirmation & Add/Remove Tags -->
+      <section id="step-confirm" class="setup-section">
+        <div class="section-card">
+          <h2>2. Confirm Your Ingredients</h2>
+          <p class="card-subtitle">Here is what we detected. Tap any tag to remove it, or add missing ones below.</p>
+          
+          <div class="tags-container" id="ingredients-tags-list">
+            <!-- Dynamic tags injected here -->
+          </div>
+
+          <!-- Uncertain Detections Section -->
+          <div id="uncertain-section" style="display: none; margin-bottom: 24px;">
+            <h3 class="section-sub-title" style="font-size: 1.1rem; margin-bottom: 12px; font-weight:600; color: var(--theme-text-muted);">Uncertain Detections (Confirm, Edit, or Remove)</h3>
+            <div class="uncertain-tags-container" id="uncertain-tags-list">
+              <!-- Uncertain chips injected here -->
+            </div>
+          </div>
+
+          <div class="add-tag-form">
+            <input type="text" id="input-new-tag" placeholder="Add ingredient (e.g., garlic)" max="30">
+            <button id="btn-add-tag" class="btn-secondary">Add</button>
+          </div>
+
+          <div class="step-navigation">
+            <button id="btn-back-to-input" class="btn-tertiary">← Back</button>
+            <button id="btn-confirm-ingredients" class="btn-primary">Confirm Ingredients ✓</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: Chef Selection -->
+      <section id="step-chef" class="setup-section">
+        <div class="section-card">
+          <h2>3. Choose Your Chef</h2>
+          <p class="card-subtitle">Who's cooking with you today? Selecting a chef customizes the recipe voice and aesthetic.</p>
+
+          <div class="chef-grid">
+            <!-- Grandma -->
+            <label class="chef-card" for="chef-grandma">
+              <input type="radio" name="chef-choice" id="chef-grandma" value="grandma" checked class="chef-radio">
+              <div class="chef-card-content">
+                <div class="chef-avatar">👵</div>
+                <h3>Supportive Grandma</h3>
+                <p class="chef-tagline">Cozy & Loving</p>
+                <p class="chef-desc">"You can't mess this up, darling!" Warm comfort meals, gentle advice, and handy budget hacks.</p>
+              </div>
+            </label>
+
+            <!-- Gourmet Chef -->
+            <label class="chef-card" for="chef-gourmet">
+              <input type="radio" name="chef-choice" id="chef-gourmet" value="chef" class="chef-radio">
+              <div class="chef-card-content">
+                <div class="chef-avatar">👨‍🍳</div>
+                <h3>Michelin Star Chef</h3>
+                <p class="chef-tagline">Precise & Elevating</p>
+                <p class="chef-desc">Transforms simple fridge scraps into culinary masterpieces. Technique-focused, rich, and sophisticated.</p>
+              </div>
+            </label>
+
+            <!-- Budget Planner -->
+            <label class="chef-card" for="chef-budget">
+              <input type="radio" name="chef-choice" id="chef-budget" value="budget" class="chef-radio">
+              <div class="chef-card-content">
+                <div class="chef-avatar">📉</div>
+                <h3>Zero-Waste Planner</h3>
+                <p class="chef-tagline">Practical & Frugal</p>
+                <p class="chef-desc">Thrifty, direct, and hyper-efficient. Minimizes cook times, portions strictly, and ensures zero wastage.</p>
+              </div>
+            </label>
+
+            <!-- Chaotic Fusion -->
+            <label class="chef-card" for="chef-chaotic">
+              <input type="radio" name="chef-choice" id="chef-chaotic" value="chaotic" class="chef-radio">
+              <div class="chef-card-content">
+                <div class="chef-avatar">⚡</div>
+                <h3>Chaotic Fusionist</h3>
+                <p class="chef-tagline">Wild & Energetic</p>
+                <p class="chef-desc">Rules are suggestions! Bold spices, unexpected mashups, crunchy chip toppings, and high-intensity fun.</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="step-navigation">
+            <button id="btn-back-to-confirm" class="btn-tertiary">← Back</button>
+            <button id="btn-generate-recipe" class="btn-primary btn-sparkle">
+              <span class="btn-icon">🍳</span> Let's Cook!
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOADING STATE -->
+      <section id="step-loading" class="setup-section">
+        <div class="loading-container">
+          <div class="loading-animation">
+            <div class="pan-holder">
+              <div class="pan">
+                <div class="pan-handle"></div>
+                <div class="pan-bowl"></div>
+              </div>
+              <div class="pan-shadow"></div>
+            </div>
+            <div class="cooking-item item-1">🍅</div>
+            <div class="cooking-item item-2">🥦</div>
+            <div class="cooking-item item-3">🍳</div>
+            <div class="cooking-item item-4">🧀</div>
+          </div>
+          
+          <h2 id="loading-title">Heating up the pan...</h2>
+          <p id="loading-subtitle" class="loading-text">Our Grandma is looking through her spices...</p>
+          
+          <div class="loading-bar">
+            <div class="loading-bar-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RECIPE OUTPUT CARD -->
+      <section id="step-recipe" class="setup-section">
+        <div class="recipe-card-wrapper">
+          <!-- The Recipe Glassmorphism Card -->
+          <article class="recipe-card" id="recipe-card-element">
+            
+            <header class="recipe-header">
+              <div class="chef-portrait-badge" id="recipe-chef-portrait">👵</div>
+              <div class="recipe-title-area">
+                <span class="recipe-badge" id="recipe-chef-badge">Grandma's Comfort</span>
+                <h2 id="recipe-title">Golden Fried Rice with Garden Greens</h2>
+                
+                <div class="recipe-meta">
+                  <div class="meta-item">
+                    <span class="meta-label">Prep</span>
+                    <span id="recipe-prep-time" class="meta-val">10 mins</span>
+                  </div>
+                  <div class="meta-divider"></div>
+                  <div class="meta-item">
+                    <span class="meta-label">Cook</span>
+                    <span id="recipe-cook-time" class="meta-val">15 mins</span>
+                  </div>
+                  <div class="meta-divider"></div>
+                  <div class="meta-item">
+                    <span class="meta-label">Difficulty</span>
+                    <span id="recipe-difficulty" class="meta-val">Easy</span>
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            <!-- Generated Dish Image Container -->
+            <div class="recipe-image-container">
+              <img id="recipe-image" src="" alt="AI generated dish photo" class="recipe-dish-image">
+              
+              <!-- Fallback SVG Placeholder in case Imagen fails/is not set up -->
+              <div id="recipe-image-fallback" class="fallback-image-placeholder">
+                <div class="fallback-content">
+                  <span class="fallback-icon">🍲</span>
+                  <p class="fallback-title">Fresh Culinary Creation</p>
+                  <p class="fallback-desc">Cooked fresh with your fridge ingredients</p>
+                </div>
+              </div>
+              
+              <div class="image-overlay" id="recipe-image-overlay">
+                <span class="overlay-tag">AI Generated Photo</span>
+              </div>
+            </div>
+
+            <div class="recipe-body">
+              <!-- Chef Voice Intro -->
+              <div class="recipe-intro">
+                <p id="recipe-description">
+                  "Oh sweetheart, I saw those lovely spinach leaves and eggs sitting in your fridge and knew exactly what to make. This is a hearty, warm bowl of rice that will keep your belly full and your heart happy. Cooking doesn't have to be fussy, darling, it just has to be filled with care."
+                </p>
+              </div>
+
+              <!-- Ingredients Checklists -->
+              <div class="recipe-ingredients">
+                <h3>Ingredients Needed</h3>
+                
+                <div class="ingredients-split">
+                  <div class="ing-col">
+                    <h4>From Your Fridge</h4>
+                    <ul class="checklist-list" id="recipe-fridge-ingredients">
+                      <!-- Dynamically filled -->
+                    </ul>
+                  </div>
+                  
+                  <div class="ing-col">
+                    <h4>Pantry Staples Used</h4>
+                    <ul class="checklist-list" id="recipe-pantry-ingredients">
+                      <!-- Dynamically filled -->
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- Missing Ingredients Column -->
+                <div id="missing-ingredients-section" style="display: none; margin-top: 20px; border-top: 1px dashed rgba(0, 0, 0, 0.1); padding-top: 15px;">
+                  <h4>Optional Missing Ingredients</h4>
+                  <ul class="checklist-list" id="recipe-missing-ingredients" style="margin-bottom: 12px;">
+                    <!-- Dynamically filled -->
+                  </ul>
+                </div>
+                
+                <!-- Google Maps Place Helper CTA -->
+                <div class="maps-helper-container" style="margin-top: 20px; border-top: 1px dashed rgba(0, 0, 0, 0.1); padding-top: 15px;">
+                  <button id="btn-find-stores" class="btn-secondary" style="font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
+                    🗺️ Find nearby grocery stores
+                  </button>
+                  <div id="places-status" style="font-size: 0.8rem; color: var(--theme-text-muted); margin-top: 6px; display: none;"></div>
+                  <div id="places-list-container" class="places-list" style="display: none; margin-top: 10px;">
+                    <!-- Nearby stores list -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Steps List (Checkable) -->
+              <div class="recipe-steps">
+                <h3>Cooking Directions</h3>
+                <p class="directions-hint">Tap each step to check it off as you cook!</p>
+                <ol class="steps-list" id="recipe-steps-list">
+                  <!-- Dynamically filled -->
+                </ol>
+              </div>
+
+              <!-- Chef's Tip -->
+              <div class="recipe-chef-tip">
+                <div class="tip-icon">💡</div>
+                <div class="tip-content">
+                  <h4>Chef's Secret Tip</h4>
+                  <p id="recipe-chef-tip-text">"Darling, if your leftover rice is a bit dry, just sprinkle a few drops of water over it before putting it in the hot pan. It will steam up beautifully and taste fresh as a daisy!"</p>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Footer of the recipe card -->
+            <footer class="recipe-card-footer">
+              <p>Generated by Fridge Chef • Cooked with love</p>
+            </footer>
+          </article>
+
+          <!-- Watch a similar recipe section -->
+          <section id="youtube-section" class="youtube-video-section" style="display: none;">
+            <h3 class="video-section-title">📺 Watch a similar recipe</h3>
+            <div id="youtube-error-message" class="video-error" style="display: none;">
+              Video helper is unavailable right now.
+            </div>
+            <div id="youtube-content-container" class="youtube-grid">
+              <!-- Primary large video -->
+              <div class="primary-video-container">
+                <div class="iframe-aspect-ratio">
+                  <div id="youtube-facade" class="youtube-facade-container" style="display: none;">
+                    <div id="youtube-facade-thumb" class="facade-thumbnail"></div>
+                    <div class="facade-play-btn">
+                      <span class="play-icon">▶</span>
+                    </div>
+                  </div>
+                  <iframe id="youtube-primary-player" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="display: none;"></iframe>
+                </div>
+                <h4 id="youtube-primary-title" class="video-title"></h4>
+                <p id="youtube-primary-channel" class="video-channel"></p>
+                <a id="youtube-primary-link" href="" target="_blank" class="video-link-btn">Open on YouTube ↗</a>
+              </div>
+              
+              <!-- Alternative smaller videos -->
+              <div id="youtube-alternatives-container" class="alternative-videos-list" style="display: none;">
+                <!-- Dynamically filled with smaller video cards -->
+              </div>
+            </div>
+          </section>
+
+          <!-- Card Actions (Download, Start Over) -->
+          <div class="recipe-actions">
+            <button id="btn-print" class="btn-secondary">🖨️ Print Recipe</button>
+            <button id="btn-reset" class="btn-primary">🍳 Make Another Recipe</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>&copy; 2026 Fridge Chef. Made for the Coding Jam.</p>
+    </footer>
+  </div>
+
+  <!-- Sleek Custom Toast Notifications -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
